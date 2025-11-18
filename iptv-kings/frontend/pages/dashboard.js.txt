@@ -1,0 +1,27 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+export default function Dashboard() {
+    const [user, setUser] = useState(null);
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        axios.get("http://localhost:4000/user/me", {
+            headers: { Authorization: token }
+        }).then(res => setUser(res.data));
+    }, []);
+
+    if (!user) return "Carregando...";
+
+    return (
+        <div style={{ padding: 40 }}>
+            <h1>Bem-vindo, {user.phone}</h1>
+
+            <h3>Status da assinatura:</h3>
+            <p>{user.subscriptionStatus}</p>
+            <p>Expira em: {user.subscriptionExpires ? new Date(user.subscriptionExpires).toLocaleDateString() : "—"}</p>
+
+            <button onClick={() => window.location="/historico"}>Ver histórico</button>
+        </div>
+    );
+}

@@ -1,0 +1,4 @@
+module.exports = async function sendOtp(phone, otp) {
+    console.log(`Enviar OTP ${otp} para WhatsApp: ${phone}`);
+    return true;
+};

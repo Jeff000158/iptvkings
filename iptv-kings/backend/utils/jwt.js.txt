@@ -1,0 +1,16 @@
+const jwt = require("jsonwebtoken");
+
+module.exports = {
+    generate(data) {
+        return jwt.sign(data, process.env.JWT_SECRET, { expiresIn: "7d" });
+    },
+
+    verify(token) {
+        try {
+            return jwt.verify(token, process.env.JWT_SECRET);
+        } catch {
+            return null;
+        }
+    }
+};
+

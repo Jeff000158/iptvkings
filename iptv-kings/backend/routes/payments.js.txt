@@ -1,0 +1,60 @@
+const express = require("express");
+const router = express.Router();
+const Payment = require("../models/Payment");
+const User = require("../models/User");
+const mercadopago = require("mercadopago");
+
+mercadopago.configure({
+    access_token: process.env.MP_TOKEN
+});
+
+// CRIAR PIX
+router.post("/create", async (req, res) => {
+    const { userId, amount } = req.body;
+
+    const pagamento = await mercadopago.payment.create({
+        transaction_amount: Number(amount),
+        description: "Assinatura IPTV Kings",
+        payment_method_id: "pix",
+        payer: { email: "cliente@teste.com" }
+    });
+
+    await Payment.create({
+        userId,
+        pixId: pagamento.body.id,
+        status: "pendente",
+        amount
+    });
+
+    res.json({
+        qr: pagamento.body.point_of_interaction.transaction_data.qr_code_base64,
+        copiaCola: pagamento.body.point_of_interaction.transaction_data.qr_code,
+    });
+});
+
+// WEBHOOK
+router.post("/webhook", async (req, res) => {
+    const data = req.body.data.id;
+
+    const payment = await mercadopago.payment.findById(data);
+    const pixId = payment.body.id;
+
+    const pay = await Payment.findOne({ pixId });
+
+    if (!pay) return res.sendStatus(200);
+
+    pay.status = payment.body.status;
+    await pay.save();
+
+    if (payment.body.status === "approved") {
+        const user = await User.findById(pay.userId);
+        user.subscriptionStatus = "ativa";
+        user.subscriptionExpires = Date.now() + 30 * 24 * 60 * 60 * 1000;
+        await user.save();
+    }
+
+    res.sendStatus(200);
+});
+
+module.exports = router;
+

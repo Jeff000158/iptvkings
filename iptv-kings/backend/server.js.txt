@@ -1,0 +1,18 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+require("dotenv").config();
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+app.use("/auth", require("./routes/auth"));
+app.use("/payments", require("./routes/payments"));
+app.use("/user", require("./routes/user"));
+
+mongoose.connect(process.env.MONGO_URL)
+    .then(() => console.log("MongoDB conectado"))
+    .catch(err => console.log(err));
+
+app.listen(4000, () => console.log("Backend rodando na porta 4000"));
